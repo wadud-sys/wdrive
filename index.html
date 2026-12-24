@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#fff6cc">
+<title>Cloud Drive</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 80 80'><path d='M10 30L12 5l18 12q10-3 20 0L68 5l2 25q6 8 6 18c0 17-16 27-36 27S4 65 4 48q0-10 6-18z' fill='%23ffc94a' stroke='%234d3b16' stroke-width='3' stroke-linejoin='round'/><path d='M16 14l9 7-10 6zM64 14l-9 7 10 6z' fill='%23ff9d8a'/><g fill='%234d3b16'><circle cx='27' cy='43' r='4.5'/><circle cx='53' cy='43' r='4.5'/></g><path d='M36 52h8l-4 5z' fill='%23e8677a'/><path d='M40 57q-4 7-10 2M40 57q4 7 10 2M3 47l15 3M4 60l15-4M77 47l-15 3M76 60l-15-4' fill='none' stroke='%234d3b16' stroke-width='2.5' stroke-linecap='round'/></svg>">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+Da+2:wght@500;700;800&display=swap">
+<style>
+  :root { color-scheme: light; --bg:#fff6cc; --dot:#ffe999; --card:#fff; --ink:#4d3b16; --muted:#76602c; --line:#f0d98c; --accent:#ffd34d; --deep:#d9a514; }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body {
+    height: 100vh; height: 100dvh; display: flex; flex-direction: column; gap: 12px;
+    padding: 12px; padding-bottom: max(8px, env(safe-area-inset-bottom));
+    font: 15px/1.4 "Baloo Da 2", system-ui, sans-serif; color: var(--ink);
+    background: var(--bg) radial-gradient(var(--dot) 2px, transparent 2.5px) 0 0 / 28px 28px;
+  }
+  header, main, footer { width: 100%; max-width: 760px; margin: 0 auto; }
+  header { display: flex; align-items: center; gap: 12px; }
+  .logo { flex: none; width: 48px; height: 48px; display: grid; place-items: center; font-size: 28px; background: var(--card); border: 2px solid var(--line); border-radius: 18px; box-shadow: 0 4px 0 var(--line); }
+  .name { flex: 1; min-width: 0; }
+  h1 { margin: 0; font-size: 22px; font-weight: 800; line-height: 1.15; }
+  .sub { margin: 0; font-size: 13px; color: var(--muted); }
+  .btn { flex: none; font: inherit; font-weight: 700; font-size: 14px; color: var(--ink); text-decoration: none; cursor: pointer; padding: 7px 16px; background: var(--card); border: 2px solid var(--line); border-radius: 99px; box-shadow: 0 3px 0 var(--line); }
+  .btn:active { transform: translateY(3px); box-shadow: none; }
+  .btn:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+  main { position: relative; flex: 1; min-height: 0; overflow: hidden; background: var(--card); border: 2px solid var(--line); border-radius: 26px; box-shadow: 0 6px 0 var(--line); }
+  iframe { width: 100%; height: 100%; border: 0; display: block; }
+  .loading { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; padding: 16px; text-align: center; background: var(--card); transition: opacity .3s, visibility .3s; }
+  .loading.done { opacity: 0; visibility: hidden; }
+  .scene { position: absolute; inset: 0; overflow: hidden; pointer-events: none; container-type: size; }
+  .scene.back { position: fixed; z-index: -1; }
+  .scene.front { opacity: .75; }
+  .scene span, .scene svg { position: absolute; display: block; }
+  .rise { top: 100%; left: var(--x); width: var(--s); opacity: 0; animation: rise var(--t) linear var(--d) infinite; }
+  @keyframes rise {
+    0% { transform: translate(0, 0) rotate(0) scale(1); opacity: 0; }
+    8% { opacity: 1; }
+    50% { transform: translate(var(--w), -46cqh) rotate(var(--r)) scale(.95); }
+    72% { opacity: 1; }
+    100% { transform: translate(0, calc(-100cqh + 40px)) rotate(0) scale(.2); opacity: 0; }
+  }
+  .folder { left: var(--x); top: var(--y); width: var(--s); opacity: .9; animation: float var(--t) ease-in-out var(--d) infinite alternate; }
+  @keyframes float { from { transform: translate(-6px, 8px) rotate(-10deg); } to { transform: translate(8px, -16px) rotate(10deg); } }
+  .cloud { z-index: 1; width: var(--s); left: var(--x); top: var(--y); fill: #dcefff; filter: drop-shadow(0 5px 0 #b7dbf7); animation: drift var(--t) ease-in-out infinite alternate; }
+  @keyframes drift { from { transform: translateX(-18px); } to { transform: translateX(18px); } }
+  .loading > div:not(.scene) { position: relative; z-index: 2; padding: 2px 14px; background: rgba(255,255,255,.9); border-radius: 99px; }
+  .loading > .cat { background: none; }
+  .cat { line-height: 0; animation: hop .8s ease-in-out infinite alternate; }
+  @keyframes hop { to { transform: translateY(-12px); } }
+  #slow { display: none; color: var(--muted); }
+  footer { text-align: center; font-size: 12px; color: var(--muted); }
+  @media (max-width: 520px) {
+    body { padding: 8px; gap: 10px; }
+    .logo { display: none; }
+    h1 { font-size: 19px; }
+    .btn { padding: 6px 12px; font-size: 13px; }
+  }
+  @media (prefers-reduced-motion: reduce) { .cat, .scene * { animation: none; } .rise, .scene.front { display: none !important; } }
+</style>
+</head>
+<body>
+
+<div class="scene back" aria-hidden="true"></div>
+
+<header>
+  <div class="logo" aria-hidden="true"><svg viewBox="0 0 80 80" width="34" height="34"><path d="M10 30L12 5l18 12q10-3 20 0L68 5l2 25q6 8 6 18c0 17-16 27-36 27S4 65 4 48q0-10 6-18z" fill="#ffc94a" stroke="#4d3b16" stroke-width="3" stroke-linejoin="round"/><path d="M16 14l9 7-10 6zM64 14l-9 7 10 6z" fill="#ff9d8a"/><g fill="#4d3b16"><circle cx="27" cy="43" r="4.5"/><circle cx="53" cy="43" r="4.5"/></g><path d="M36 52h8l-4 5z" fill="#e8677a"/><path d="M40 57q-4 7-10 2M40 57q4 7 10 2M3 47l15 3M4 60l15-4M77 47l-15 3M76 60l-15-4" fill="none" stroke="#4d3b16" stroke-width="2.5" stroke-linecap="round"/></svg></div>
+  <div class="name">
+    <h1 id="title">Cloud Drive</h1>
+    <p class="sub" id="subtitle"></p>
+  </div>
+  <button class="btn" id="reload" type="button">Reload</button>
+</header>
+
+<main>
+  <iframe id="app" title="Cloud Drive" allow="clipboard-write"></iframe>
+  <div class="scene front" aria-hidden="true"></div>
+  <div class="loading" id="loading" role="status">
+    <div class="scene" aria-hidden="true"></div>
+    <div class="cat" aria-hidden="true"><svg viewBox="0 0 80 80" width="72" height="72"><path d="M10 30L12 5l18 12q10-3 20 0L68 5l2 25q6 8 6 18c0 17-16 27-36 27S4 65 4 48q0-10 6-18z" fill="#ffc94a" stroke="#4d3b16" stroke-width="3" stroke-linejoin="round"/><path d="M16 14l9 7-10 6zM64 14l-9 7 10 6z" fill="#ff9d8a"/><g fill="#4d3b16"><circle cx="27" cy="43" r="4.5"/><circle cx="53" cy="43" r="4.5"/></g><path d="M36 52h8l-4 5z" fill="#e8677a"/><path d="M40 57q-4 7-10 2M40 57q4 7 10 2M3 47l15 3M4 60l15-4M77 47l-15 3M76 60l-15-4" fill="none" stroke="#4d3b16" stroke-width="2.5" stroke-linecap="round"/></svg></div>
+    <div id="state">Loading…</div>
+    <div id="slow">Taking too long? Press Reload.</div>
+  </div>
+</main>
+
+<footer id="foot"></footer>
+
+<noscript><p>Please enable JavaScript to run this page.</p></noscript>
+
+<script>
+  const APP_URL  = "https://script.google.com/macros/s/AKfycbxlh67uBlnGEdgGtwSE4CZfBz8PwaY4yZm8sVbBvG3lG0AgYl4c_ubb2YQQp_Key5DW/exec";
+  const TITLE    = "Cloud Drive";
+  const SUBTITLE = "by ABDUL WADUD";
+  const FOOTER   = "© W4DUD";
+
+  const $ = id => document.getElementById(id);
+  document.title = $('title').textContent = TITLE;
+  $('subtitle').textContent = SUBTITLE;
+  $('foot').textContent = FOOTER;
+
+  // ভাসমান ফোল্ডার, ফাইল আর মেঘ
+  const INK = '#4d3b16';
+  const svg = (cls, box, style, body) =>
+    `<svg class="${cls}" viewBox="${box}" style="${style}" stroke="${INK}" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round">${body}</svg>`;
+  // ফাইলের ভেতরের ছবি: [রং, আঁকা]
+  const W = 'fill="none" stroke="#fff" stroke-width="3"';
+  const FILES = [
+    ['#5b9bff', `<path ${W} d="M13 29h22M13 36h22M13 43h14"/>`],                    // লেখা
+    ['#4fc48a', `<path ${W} d="M12 27h24v18H12zM12 36h24M22 27v18"/>`],             // টেবিল
+    ['#ff8a65', `<path ${W} d="M13 45V35M24 45V26M35 45V31"/>`],                    // চার্ট
+    ['#a98bf0', `<path fill="#fff" stroke="none" d="M10 46l10-15 7 9 5-6 7 12z"/><circle cx="33" cy="26" r="4" fill="#ffe066" stroke="none"/>`], // ছবি
+    ['#f4719c', `<path ${W} d="M20 42V27l14-3v15"/><g fill="#fff" stroke="none"><circle cx="16" cy="42" r="5"/><circle cx="30" cy="39" r="5"/></g>`], // গান
+    ['#ef5d5d', `<path fill="#fff" stroke="none" d="M17 25l18 11-18 11z"/>`],       // ভিডিও
+    ['#d9a514', `<path ${W} stroke-dasharray="3 4" d="M24 15v24"/><path ${W} d="M19 40h10v7H19z"/>`], // জিপ
+    ['#3bb8c4', `<path ${W} d="M18 28l-8 8 8 8M30 28l8 8-8 8"/>`]                   // কোড
+  ];
+  const fileBody = ([color, art]) =>
+    `<path fill="${color}" d="M4 7q0-4 4-4h24l12 12v38q0 4-4 4H8q-4 0-4-4z"/><path fill="#fff" d="M32 3v12h12z"/>${art}`;
+  const folderBody = color =>
+    `<path fill="#e3a21a" d="M4 12q0-5 5-5h15l7 7h24q5 0 5 5v28q0 5-5 5H9q-5 0-5-5z"/><path fill="#fff" d="M11 17h40v16H11z"/><path fill="${color}" d="M4 25q0-5 5-5h46q5 0 5 5l-3 22q-1 5-6 5H12q-5 0-6-5z"/>`;
+  const CLOUD = '<path d="M25 55C11 55 2 48 2 38s9-17 19-15C23 10 34 3 46 5c9 1 16 7 19 14 3-3 7-4 12-3 8 2 12 8 11 14 6 1 10 6 10 12 0 8-7 13-17 13z"/>';
+  document.querySelectorAll('.scene').forEach(scene => {
+    let html = '';
+    // মেঘ: [বাম %, উপর %, চওড়া px, সময় s] — অ্যাপের উপরের স্তরে মেঘ থাকবে না
+    if (!scene.classList.contains('front')) [[-4,2,150,7],[18,-1,120,9],[40,3,170,8],[64,-1,130,10],[80,3,160,7]].forEach(([x,y,w,t]) =>
+      html += `<svg class="cloud" viewBox="0 0 100 58" style="--x:${x}%;--y:${y}%;--s:${w}px;--t:${t}s">${CLOUD}</svg>`);
+    // ফোল্ডার
+    [[6,28,46,3.4],[82,22,54,4.2],[14,64,38,3.8],[76,60,42,3]].forEach(([x,y,s,t], i) =>
+      html += svg('folder', '0 0 64 56', `--x:${x}%;--y:${y}%;--s:${s}px;--t:${t}s;--d:-${i}s`, folderBody(i % 2 ? '#ffe08a' : '#ffd34d')));
+    // নিচ থেকে ওঠা ফাইল
+    Array.from({ length: 16 }, (_, i) => FILES[i % FILES.length]).forEach((f, i) => {
+      const x = (i * 37 % 92) + 2, t = 5 + (i % 5), d = -(i * 0.73).toFixed(2);
+      html += svg('rise', '0 0 48 60', `--x:${x}%;--s:${26 + i % 4 * 5}px;--t:${t}s;--d:${d}s;--w:${i % 2 ? 40 : -40}px;--r:${i % 3 ? 25 : -25}deg`, fileBody(f));
+    });
+    scene.innerHTML = html;
+  });
+
+  let timer, hideTimer, started;
+  function load() {
+    clearTimeout(timer);
+    clearTimeout(hideTimer);
+    started = Date.now();
+    $('loading').classList.remove('done');
+    $('slow').style.display = 'none';
+    $('state').textContent = navigator.onLine ? 'Loading…' : 'No internet connection';
+    $('app').src = APP_URL;
+    timer = setTimeout(() => $('slow').style.display = 'block', 12000);
+  }
+  $('app').addEventListener('load', () => {
+    clearTimeout(timer);
+    // অ্যানিমেশন দেখা যাওয়ার জন্য অন্তত ৩ সেকেন্ড
+    hideTimer = setTimeout(() => $('loading').classList.add('done'), Math.max(0, 3000 - (Date.now() - started)));
+  });
+  $('reload').onclick = load;
+  addEventListener('online', () => { if (!$('loading').classList.contains('done')) load(); });
+  load();
+</script>
+</body>
+</html>
